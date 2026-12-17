@@ -198,11 +198,25 @@ begin
   -- Game 1: Completed (Shirts 7 - 4 Coletes)
   insert into public.games (
     id, convocation_id, team_id, scheduled_at, status,
-    shirts_score, coletes_score, completed_at, created_by,
-    shirts_lineup, coletes_lineup
+    shirts_score, coletes_score, duration_seconds, match_events,
+    completed_at, created_by, shirts_lineup, coletes_lineup
   ) values (
     v_game1_id, v_conv2_id, v_team1_id, now() - interval '14 days', 'completed',
-    7, 4, now() - interval '14 days', v_gestor_id,
+    7, 4, 3600,
+    jsonb_build_array(
+      jsonb_build_object('id', 'seed-g1-e1', 'team', 'shirts', 'elapsedSeconds', 255, 'timeLabel', '04:15', 'minute', 5, 'playerId', v_u6, 'playerName', 'Gonçalo Ramos', 'isOwnGoal', false),
+      jsonb_build_object('id', 'seed-g1-e2', 'team', 'coletes', 'elapsedSeconds', 570, 'timeLabel', '09:30', 'minute', 10, 'playerId', v_u9, 'playerName', 'Diogo Jota', 'isOwnGoal', false),
+      jsonb_build_object('id', 'seed-g1-e3', 'team', 'shirts', 'elapsedSeconds', 860, 'timeLabel', '14:20', 'minute', 15, 'playerId', v_jogador_id, 'playerName', 'Bernardo Jogador', 'isOwnGoal', false),
+      jsonb_build_object('id', 'seed-g1-e4', 'team', 'shirts', 'elapsedSeconds', 1185, 'timeLabel', '19:45', 'minute', 20, 'playerId', v_u4, 'playerName', 'Rui Pedro', 'isOwnGoal', false),
+      jsonb_build_object('id', 'seed-g1-e5', 'team', 'coletes', 'elapsedSeconds', 1450, 'timeLabel', '24:10', 'minute', 25, 'playerId', v_u10, 'playerName', 'Pedro Neto', 'isOwnGoal', false),
+      jsonb_build_object('id', 'seed-g1-e6', 'team', 'shirts', 'elapsedSeconds', 1865, 'timeLabel', '31:05', 'minute', 32, 'playerId', v_u6, 'playerName', 'Gonçalo Ramos', 'isOwnGoal', false),
+      jsonb_build_object('id', 'seed-g1-e7', 'team', 'shirts', 'elapsedSeconds', 2200, 'timeLabel', '36:40', 'minute', 37, 'playerId', v_gestor_id, 'playerName', 'Tiago Gestor', 'isOwnGoal', false),
+      jsonb_build_object('id', 'seed-g1-e8', 'team', 'coletes', 'elapsedSeconds', 2535, 'timeLabel', '42:15', 'minute', 43, 'playerId', v_u9, 'playerName', 'Diogo Jota', 'isOwnGoal', false),
+      jsonb_build_object('id', 'seed-g1-e9', 'team', 'shirts', 'elapsedSeconds', 2870, 'timeLabel', '47:50', 'minute', 48, 'playerId', v_jogador_id, 'playerName', 'Bernardo Jogador', 'isOwnGoal', false),
+      jsonb_build_object('id', 'seed-g1-e10', 'team', 'coletes', 'elapsedSeconds', 3190, 'timeLabel', '53:10', 'minute', 54, 'playerId', v_u7, 'playerName', 'André Horta', 'isOwnGoal', false),
+      jsonb_build_object('id', 'seed-g1-e11', 'team', 'shirts', 'elapsedSeconds', 3450, 'timeLabel', '57:30', 'minute', 58, 'playerId', v_u5, 'playerName', 'João Santos', 'isOwnGoal', false)
+    ),
+    now() - interval '14 days', v_gestor_id,
     jsonb_build_array(
       jsonb_build_object('id', v_gestor_id, 'name', 'Tiago Gestor', 'slot', 0, 'isGuest', false),
       jsonb_build_object('id', v_jogador_id, 'name', 'Bernardo Jogador', 'slot', 1, 'isGuest', false),
@@ -217,16 +231,36 @@ begin
       jsonb_build_object('id', v_u10, 'name', 'Pedro Neto', 'slot', 3, 'isGuest', false),
       jsonb_build_object('id', v_u11, 'name', 'Nuno Mendes', 'slot', 4, 'isGuest', false)
     )
-  ) on conflict (id) do nothing;
+  ) on conflict (id) do update set
+    shirts_score = excluded.shirts_score,
+    coletes_score = excluded.coletes_score,
+    duration_seconds = excluded.duration_seconds,
+    match_events = excluded.match_events,
+    shirts_lineup = excluded.shirts_lineup,
+    coletes_lineup = excluded.coletes_lineup;
 
   -- Game 2: Completed (Shirts 5 - 6 Coletes)
   insert into public.games (
     id, convocation_id, team_id, scheduled_at, status,
-    shirts_score, coletes_score, completed_at, created_by,
-    shirts_lineup, coletes_lineup
+    shirts_score, coletes_score, duration_seconds, match_events,
+    completed_at, created_by, shirts_lineup, coletes_lineup
   ) values (
     v_game2_id, null, v_team1_id, now() - interval '7 days', 'completed',
-    5, 6, now() - interval '7 days', v_gestor_id,
+    5, 6, 3420,
+    jsonb_build_array(
+      jsonb_build_object('id', 'seed-g2-e1', 'team', 'coletes', 'elapsedSeconds', 310, 'timeLabel', '05:10', 'minute', 6, 'playerId', v_jogador_id, 'playerName', 'Bernardo Jogador', 'isOwnGoal', false),
+      jsonb_build_object('id', 'seed-g2-e2', 'team', 'shirts', 'elapsedSeconds', 645, 'timeLabel', '10:45', 'minute', 11, 'playerId', v_u9, 'playerName', 'Diogo Jota', 'isOwnGoal', false),
+      jsonb_build_object('id', 'seed-g2-e3', 'team', 'coletes', 'elapsedSeconds', 960, 'timeLabel', '16:00', 'minute', 16, 'playerId', v_u6, 'playerName', 'Gonçalo Ramos', 'isOwnGoal', false),
+      jsonb_build_object('id', 'seed-g2-e4', 'team', 'shirts', 'elapsedSeconds', 1290, 'timeLabel', '21:30', 'minute', 22, 'playerId', v_u10, 'playerName', 'Pedro Neto', 'isOwnGoal', false),
+      jsonb_build_object('id', 'seed-g2-e5', 'team', 'coletes', 'elapsedSeconds', 1575, 'timeLabel', '26:15', 'minute', 27, 'playerId', v_u4, 'playerName', 'Rui Pedro', 'isOwnGoal', false),
+      jsonb_build_object('id', 'seed-g2-e6', 'team', 'shirts', 'elapsedSeconds', 1960, 'timeLabel', '32:40', 'minute', 33, 'playerId', v_gestor_id, 'playerName', 'Tiago Gestor', 'isOwnGoal', false),
+      jsonb_build_object('id', 'seed-g2-e7', 'team', 'coletes', 'elapsedSeconds', 2300, 'timeLabel', '38:20', 'minute', 39, 'playerId', v_u11, 'playerName', 'Nuno Mendes', 'isOwnGoal', false),
+      jsonb_build_object('id', 'seed-g2-e8', 'team', 'shirts', 'elapsedSeconds', 2630, 'timeLabel', '43:50', 'minute', 44, 'playerId', v_u7, 'playerName', 'André Horta', 'isOwnGoal', false),
+      jsonb_build_object('id', 'seed-g2-e9', 'team', 'coletes', 'elapsedSeconds', 2895, 'timeLabel', '48:15', 'minute', 49, 'playerId', v_jogador_id, 'playerName', 'Bernardo Jogador', 'isOwnGoal', false),
+      jsonb_build_object('id', 'seed-g2-e10', 'team', 'shirts', 'elapsedSeconds', 3120, 'timeLabel', '52:00', 'minute', 52, 'playerId', v_u8, 'playerName', 'Miguel Lourenço', 'isOwnGoal', false),
+      jsonb_build_object('id', 'seed-g2-e11', 'team', 'coletes', 'elapsedSeconds', 3345, 'timeLabel', '55:45', 'minute', 56, 'playerId', v_u6, 'playerName', 'Gonçalo Ramos', 'isOwnGoal', false)
+    ),
+    now() - interval '7 days', v_gestor_id,
     jsonb_build_array(
       jsonb_build_object('id', v_gestor_id, 'name', 'Tiago Gestor', 'slot', 0, 'isGuest', false),
       jsonb_build_object('id', v_u7, 'name', 'André Horta', 'slot', 1, 'isGuest', false),
@@ -241,16 +275,33 @@ begin
       jsonb_build_object('id', v_u6, 'name', 'Gonçalo Ramos', 'slot', 3, 'isGuest', false),
       jsonb_build_object('id', v_u11, 'name', 'Nuno Mendes', 'slot', 4, 'isGuest', false)
     )
-  ) on conflict (id) do nothing;
+  ) on conflict (id) do update set
+    shirts_score = excluded.shirts_score,
+    coletes_score = excluded.coletes_score,
+    duration_seconds = excluded.duration_seconds,
+    match_events = excluded.match_events,
+    shirts_lineup = excluded.shirts_lineup,
+    coletes_lineup = excluded.coletes_lineup;
 
   -- Game 3: Completed (Shirts 4 - 4 Coletes - Draw)
   insert into public.games (
     id, convocation_id, team_id, scheduled_at, status,
-    shirts_score, coletes_score, completed_at, created_by,
-    shirts_lineup, coletes_lineup
+    shirts_score, coletes_score, duration_seconds, match_events,
+    completed_at, created_by, shirts_lineup, coletes_lineup
   ) values (
     v_game3_id, null, v_team1_id, now() - interval '1 day', 'completed',
-    4, 4, now() - interval '1 day', v_gestor_id,
+    4, 4, 3300,
+    jsonb_build_array(
+      jsonb_build_object('id', 'seed-g3-e1', 'team', 'shirts', 'elapsedSeconds', 380, 'timeLabel', '06:20', 'minute', 7, 'playerId', v_u12, 'playerName', 'Rafael Leão', 'isOwnGoal', false),
+      jsonb_build_object('id', 'seed-g3-e2', 'team', 'coletes', 'elapsedSeconds', 760, 'timeLabel', '12:40', 'minute', 13, 'playerId', v_u6, 'playerName', 'Gonçalo Ramos', 'isOwnGoal', false),
+      jsonb_build_object('id', 'seed-g3-e3', 'team', 'shirts', 'elapsedSeconds', 1090, 'timeLabel', '18:10', 'minute', 19, 'playerId', v_u4, 'playerName', 'Rui Pedro', 'isOwnGoal', false),
+      jsonb_build_object('id', 'seed-g3-e4', 'team', 'coletes', 'elapsedSeconds', 1535, 'timeLabel', '25:35', 'minute', 26, 'playerId', v_u5, 'playerName', 'João Santos', 'isOwnGoal', false),
+      jsonb_build_object('id', 'seed-g3-e5', 'team', 'shirts', 'elapsedSeconds', 1980, 'timeLabel', '33:00', 'minute', 33, 'playerId', v_jogador_id, 'playerName', 'Bernardo Jogador', 'isOwnGoal', false),
+      jsonb_build_object('id', 'seed-g3-e6', 'team', 'coletes', 'elapsedSeconds', 2415, 'timeLabel', '40:15', 'minute', 41, 'playerId', v_u8, 'playerName', 'Miguel Lourenço (AG)', 'isOwnGoal', true),
+      jsonb_build_object('id', 'seed-g3-e7', 'team', 'shirts', 'elapsedSeconds', 2810, 'timeLabel', '46:50', 'minute', 47, 'playerId', v_u7, 'playerName', 'André Horta', 'isOwnGoal', false),
+      jsonb_build_object('id', 'seed-g3-e8', 'team', 'coletes', 'elapsedSeconds', 3150, 'timeLabel', '52:30', 'minute', 53, 'playerId', v_gestor_id, 'playerName', 'Tiago Gestor', 'isOwnGoal', false)
+    ),
+    now() - interval '1 day', v_gestor_id,
     jsonb_build_array(
       jsonb_build_object('id', v_jogador_id, 'name', 'Bernardo Jogador', 'slot', 0, 'isGuest', false),
       jsonb_build_object('id', v_u4, 'name', 'Rui Pedro', 'slot', 1, 'isGuest', false),
@@ -265,7 +316,13 @@ begin
       jsonb_build_object('id', v_u9, 'name', 'Diogo Jota', 'slot', 3, 'isGuest', false),
       jsonb_build_object('id', v_u10, 'name', 'Pedro Neto', 'slot', 4, 'isGuest', false)
     )
-  ) on conflict (id) do nothing;
+  ) on conflict (id) do update set
+    shirts_score = excluded.shirts_score,
+    coletes_score = excluded.coletes_score,
+    duration_seconds = excluded.duration_seconds,
+    match_events = excluded.match_events,
+    shirts_lineup = excluded.shirts_lineup,
+    coletes_lineup = excluded.coletes_lineup;
 
   -- Game 4: Scheduled upcoming game (not completed yet)
   insert into public.games (
