@@ -10,8 +10,8 @@ Following real user testing of the convocation-to-game flow and pitch-side live 
 
 ## Decision
 1. **Dynamic Statistics Aggregate in GameFormContext**:
-   - Implemented `calculateTeamAggregate` computing total Points, average Win %, average xG, and xGA deterministically per team.
-   - Connected `teamStats` to React dependencies `[teamPlayers.shirts, teamPlayers.coletes]`, enabling instant real-time recalculation on any drag-and-drop or shuffle event.
+   - Implemented `calculateTeamAggregate` computing total Points, average Win %, average goals scored, and average goals conceded per team (updated in ADR-024 to source real completed-game metrics via `games.service.ts` with neutral `0` fallback).
+   - Connected `teamStats` to React dependencies `[teamPlayers.shirts, teamPlayers.coletes, playerMetrics]`, enabling instant real-time recalculation on any drag-and-drop or shuffle event.
 2. **Scheduled Games Hierarchy & Collapsible Past Games**:
    - Split matches in `GamesSection.tsx` into `scheduledGames` (ordered chronologically by kickoff) and `completedGames`.
    - Placed completed matches inside a collapsible `<details>` expander (`📜 Jogos Anteriores (X)`), keeping the screen clean and focused on active/upcoming games.
