@@ -1,3 +1,7 @@
+import type { GoalEvent } from "../../shared/utils/matchFormatters";
+
+export type { GoalEvent };
+
 export type GameStatus = "scheduled" | "completed";
 
 /** Player JSON stored on a game. Same keys as GET /games and PUT /games/:id/result. */
@@ -6,17 +10,6 @@ export type GameLineupPlayer = {
   name?: string;
   slot?: number;
   isGuest?: boolean;
-};
-
-export type GoalEvent = {
-  id: string;
-  team: "shirts" | "coletes";
-  elapsedSeconds: number;
-  timeLabel: string;
-  minute: number;
-  playerName?: string;
-  playerId?: string;
-  isOwnGoal?: boolean;
 };
 
 export type Game = {

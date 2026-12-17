@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -66,6 +67,15 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   const [displayName, setDisplayName] = useState("Jogador");
   const [headerLoading, setHeaderLoading] = useState(true);
   const [stats, setStats] = useState<HeaderStats>(EMPTY_STATS);
+  const requestIdRef = useRef(0);
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   const roleLabel = useMemo(
     () => resolveRoleLabel(memberships.map((membership) => membership.roles)),
@@ -73,17 +83,35 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   );
 
   const refresh = useCallback(async () => {
+    const requestId = ++requestIdRef.current;
     setHeaderLoading(true);
 
-    const result = await loadProfileHeaderData({
-      sessionUserId,
-      sessionEmail,
-      teamIds: memberships.map((membership) => membership.teamId),
-    });
+    try {
+      const result = await loadProfileHeaderData({
+        sessionUserId,
+        sessionEmail,
+        teamIds: memberships.map((membership) => membership.teamId),
+      });
 
-    setDisplayName(result.data.displayName);
-    setStats(result.data.stats);
-    setHeaderLoading(false);
+      if (!isMountedRef.current || requestId !== requestIdRef.current) {
+        return;
+      }
+
+      if (result.error) {
+        console.warn("Falha ao carregar estatísticas do perfil:", result.error);
+      }
+
+      setDisplayName(result.data.displayName);
+      setStats(result.data.stats);
+    } catch (error) {
+      if (isMountedRef.current && requestId === requestIdRef.current) {
+        console.warn("Erro inesperado ao carregar perfil:", error);
+      }
+    } finally {
+      if (isMountedRef.current && requestId === requestIdRef.current) {
+        setHeaderLoading(false);
+      }
+    }
   }, [sessionUserId, sessionEmail, memberships]);
 
   useEffect(() => {

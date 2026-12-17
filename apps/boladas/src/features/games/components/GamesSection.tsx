@@ -6,6 +6,7 @@ import {
   type EmojiStackItem,
 } from "../../team-scope/components/EmojiStack";
 import { SurfaceTile } from "../../../shared/layout/SurfaceTile";
+import { formatDurationLabel } from "../../../shared/utils/matchFormatters";
 import { RecordResultSheet } from "./RecordResultSheet";
 import { LiveMatchModal } from "./LiveMatchModal";
 
@@ -81,14 +82,7 @@ export function GamesSection({
       Boolean(game.convocationId) &&
       game.status !== "completed";
 
-    const durationLabel =
-      game.durationSeconds != null && game.durationSeconds > 0
-        ? game.durationSeconds < 60
-          ? `${game.durationSeconds}s`
-          : game.durationSeconds % 60 === 0
-            ? `${Math.floor(game.durationSeconds / 60)} min`
-            : `${Math.floor(game.durationSeconds / 60)}m ${game.durationSeconds % 60}s`
-        : null;
+    const durationLabel = formatDurationLabel(game.durationSeconds);
 
     return (
       <SurfaceTile

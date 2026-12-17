@@ -80,14 +80,15 @@ function ProfilePageView() {
         available: true,
       },
       {
-        label: "xG",
-        value: "—",
-        available: false,
+        label: "Golos/J",
+        value: stats.goalsPerGame !== null ? stats.goalsPerGame.toFixed(2) : "—",
+        available: stats.goalsPerGame !== null,
       },
       {
-        label: "xG Eq.",
-        value: "—",
-        available: false,
+        label: "Golos Eq.",
+        value:
+          stats.teamGoalsPerGame !== null ? stats.teamGoalsPerGame.toFixed(2) : "—",
+        available: stats.teamGoalsPerGame !== null,
       },
       {
         label: "Vitórias",
@@ -100,7 +101,14 @@ function ProfilePageView() {
         available: true,
       },
     ],
-    [stats.attendanceRate, stats.confirmed, stats.wins, stats.winRate],
+    [
+      stats.attendanceRate,
+      stats.confirmed,
+      stats.goalsPerGame,
+      stats.teamGoalsPerGame,
+      stats.wins,
+      stats.winRate,
+    ],
   );
 
   const rollingFive = stats.recentForm;

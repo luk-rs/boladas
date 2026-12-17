@@ -1,4 +1,5 @@
 import { supabase } from "../../../shared/api/supabase/client";
+import { parseMatchEvents } from "../../../shared/utils/matchFormatters";
 
 type ServiceResult<T> = {
   data: T;
@@ -26,6 +27,8 @@ export type HeaderStats = {
   wins: number;
   winRate: number;
   completedGamesPlayed: number;
+  goalsPerGame: number | null;
+  teamGoalsPerGame: number | null;
   recentForm: FormMatch[];
 };
 
@@ -53,6 +56,8 @@ export const EMPTY_STATS: HeaderStats = {
   wins: 0,
   winRate: 0,
   completedGamesPlayed: 0,
+  goalsPerGame: null,
+  teamGoalsPerGame: null,
   recentForm: DEFAULT_FORM,
 };
 
@@ -74,6 +79,7 @@ type CompletedGameRow = {
   coletes_score: number | null;
   shirts_lineup: Array<{ id?: string; name?: string }> | null;
   coletes_lineup: Array<{ id?: string; name?: string }> | null;
+  match_events: unknown;
   scheduled_at: string | null;
   completed_at: string | null;
 };
@@ -131,7 +137,7 @@ export async function loadProfileHeaderData(payload: {
         ? supabase
             .from("games")
             .select(
-              "id, status, shirts_score, coletes_score, shirts_lineup, coletes_lineup, scheduled_at, completed_at",
+              "id, status, shirts_score, coletes_score, shirts_lineup, coletes_lineup, match_events, scheduled_at, completed_at",
             )
             .in("team_id", payload.teamIds)
             .eq("status", "completed")
@@ -190,9 +196,11 @@ export async function loadProfileHeaderData(payload: {
       getDayDiffFromToday(convocation.scheduled_at, todayStart) === -1,
   );
 
-  // Compute real match outcome statistics and rolling form
+  // Compute real match outcome statistics, goal averages, and rolling form
   let wins = 0;
   let completedGamesPlayed = 0;
+  let playerGoalsTotal = 0;
+  let teamGoalsTotal = 0;
   const recentFormList: FormMatch[] = [];
 
   for (const game of completedGames) {
@@ -210,6 +218,13 @@ export async function loadProfileHeaderData(payload: {
     completedGamesPlayed += 1;
     const shirtsScore = game.shirts_score;
     const coletesScore = game.coletes_score;
+    teamGoalsTotal += inShirts ? shirtsScore : coletesScore;
+
+    for (const evt of parseMatchEvents(game.match_events)) {
+      if (!evt.isOwnGoal && evt.playerId === payload.sessionUserId) {
+        playerGoalsTotal += 1;
+      }
+    }
 
     let isWin = false;
     let isDraw = shirtsScore === coletesScore;
@@ -269,6 +284,14 @@ export async function loadProfileHeaderData(payload: {
 
   const winRate =
     completedGamesPlayed > 0 ? Math.round((wins / completedGamesPlayed) * 100) : 0;
+  const goalsPerGame =
+    completedGamesPlayed > 0
+      ? Number((playerGoalsTotal / completedGamesPlayed).toFixed(2))
+      : null;
+  const teamGoalsPerGame =
+    completedGamesPlayed > 0
+      ? Number((teamGoalsTotal / completedGamesPlayed).toFixed(2))
+      : null;
 
   return {
     data: {
@@ -290,6 +313,8 @@ export async function loadProfileHeaderData(payload: {
         wins,
         winRate,
         completedGamesPlayed,
+        goalsPerGame,
+        teamGoalsPerGame,
         recentForm: recentFormList,
       },
     },

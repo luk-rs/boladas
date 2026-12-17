@@ -1,5 +1,10 @@
 import { supabase } from "../../../shared/api/supabase/client";
-import type { Game, GameLineupPlayer, GameResultScores, GameStatus, GoalEvent } from "../types";
+import { parseMatchEvents } from "../../../shared/utils/matchFormatters";
+import {
+  calculateStandingsFromGames,
+  type GameForStandings,
+} from "../../teams/services/standings.service";
+import type { Game, GameLineupPlayer, GameResultScores, GameStatus } from "../types";
 
 type ServiceResult<T> = {
   data: T;
@@ -83,19 +88,6 @@ function asLineup(value: unknown): GameLineupPlayer[] {
   });
 }
 
-function asMatchEvents(value: unknown): GoalEvent[] {
-  if (Array.isArray(value)) return value as GoalEvent[];
-  if (typeof value === "string") {
-    try {
-      const parsed = JSON.parse(value);
-      if (Array.isArray(parsed)) return parsed as GoalEvent[];
-    } catch {
-      return [];
-    }
-  }
-  return [];
-}
-
 function mapApiGame(value: unknown): Game | null {
   if (!value || typeof value !== "object") return null;
   const row = value as ApiGame;
@@ -116,7 +108,7 @@ function mapApiGame(value: unknown): Game | null {
     coletesScore: asScore(row.coletesScore),
     durationSeconds:
       typeof row.durationSeconds === "number" ? row.durationSeconds : null,
-    matchEvents: asMatchEvents(row.matchEvents),
+    matchEvents: parseMatchEvents(row.matchEvents),
     completedAt: typeof row.completedAt === "string" ? row.completedAt : null,
     shirtsLineup: asLineup(row.shirtsLineup),
     coletesLineup: asLineup(row.coletesLineup),
@@ -342,20 +334,92 @@ export async function createGameFromConvocationLegacy(payload: {
 export async function fetchConvocationTeams(
   convocationId: string,
 ): Promise<ServiceResult<TeamsResponse>> {
-  const response = await fetch(apiUrl(`/convocations/${convocationId}/teams`));
+  const fallback: TeamsResponse = {
+    convocationId,
+    teamName: "Equipa",
+    scheduledAt: new Date().toISOString(),
+    teams: { shirts: [], coletes: [] },
+  };
+
+  let response: Response;
+  try {
+    response = await fetch(apiUrl(`/convocations/${convocationId}/teams`));
+  } catch {
+    return {
+      data: fallback,
+      error: "Falha ao carregar equipas.",
+    };
+  }
 
   if (!response.ok) {
     return {
-      data: {
-        convocationId,
-        teamName: "Equipa",
-        scheduledAt: new Date().toISOString(),
-        teams: { shirts: [], coletes: [] },
-      },
+      data: fallback,
       error: `Erro da API: ${response.status}`,
     };
   }
 
-  const data = (await response.json()) as TeamsResponse;
-  return { data, error: null };
+  try {
+    const data = (await response.json()) as TeamsResponse;
+    return { data, error: null };
+  } catch {
+    return {
+      data: fallback,
+      error: "Falha ao carregar equipas.",
+    };
+  }
+}
+
+export type PlayerFormMetrics = {
+  points: number;
+  winPct: number;
+  goalsForPerGame: number;
+  goalsAgainstPerGame: number;
+};
+
+/** Loads completed-match historical metrics per player for the convocation's team. */
+export async function fetchTeamPlayerMetricsByConvocation(
+  convocationId: string,
+): Promise<ServiceResult<Record<string, PlayerFormMetrics>>> {
+  if (!supabase || !convocationId) {
+    return { data: {}, error: null };
+  }
+
+  const { data: convocation, error: convError } = await supabase
+    .from("convocations")
+    .select("team_id")
+    .eq("id", convocationId)
+    .maybeSingle();
+
+  if (convError || !convocation?.team_id) {
+    return { data: {}, error: convError?.message ?? null };
+  }
+
+  const { data: games, error: gamesError } = await supabase
+    .from("games")
+    .select(
+      "id, team_id, status, shirts_score, coletes_score, shirts_lineup, coletes_lineup, scheduled_at, completed_at",
+    )
+    .eq("team_id", convocation.team_id)
+    .eq("status", "completed");
+
+  if (gamesError) {
+    return { data: {}, error: gamesError.message };
+  }
+
+  const summary = calculateStandingsFromGames(
+    (games ?? []) as unknown as GameForStandings[],
+  );
+  const metricsByPlayer: Record<string, PlayerFormMetrics> = {};
+
+  for (const player of summary.standings) {
+    const gamesPlayed = player.gamesPlayed > 0 ? player.gamesPlayed : 1;
+    metricsByPlayer[player.playerId] = {
+      points: player.points,
+      winPct: player.winRate,
+      goalsForPerGame: player.goalsFor / gamesPlayed,
+      goalsAgainstPerGame: player.goalsAgainst / gamesPlayed,
+    };
+  }
+
+  return { data: metricsByPlayer, error: null };
 }

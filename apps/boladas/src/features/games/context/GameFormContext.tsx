@@ -16,9 +16,11 @@ import {
   createGameFromConvocationLegacy,
   createGameFromConvocationWithTeams,
   fetchConvocationTeams,
+  fetchTeamPlayerMetricsByConvocation,
   getConvocationStatus,
   setConvocationStatus,
   type LineupPlayer,
+  type PlayerFormMetrics,
 } from "../services/games.service";
 
 export type Player = {
@@ -99,43 +101,40 @@ const GameFormContext = createContext<GameFormContextValue | undefined>(
   undefined,
 );
 
-function getPlayerMetrics(player: Player) {
-  let hash = 0;
-  const str = `${player.id}-${player.name}`;
-  for (let i = 0; i < str.length; i++) {
-    hash = (hash << 5) - hash + str.charCodeAt(i);
-    hash |= 0;
-  }
-  const posHash = Math.abs(hash);
-  const points = (posHash % 12) + 2; // 2 to 13 points
-  const winPct = 40 + (posHash % 45); // 40% to 84%
-  const xg = 0.8 + ((posHash % 25) / 10);
-  const xga = 0.7 + (((posHash >> 3) % 25) / 10);
-  return { points, winPct, xg, xga };
-}
+const NEUTRAL_METRICS: PlayerFormMetrics = {
+  points: 0,
+  winPct: 0,
+  goalsForPerGame: 0,
+  goalsAgainstPerGame: 0,
+};
 
-function calculateTeamAggregate(players: Player[]) {
+function calculateTeamAggregate(
+  players: Player[],
+  metricsByPlayerId: Record<string, PlayerFormMetrics>,
+) {
   if (players.length === 0) {
-    return { points: 0, winPct: 0, xg: "0.00", xga: "0.00" };
+    return { points: 0, winPct: 0, goalsFor: "0.00", goalsAgainst: "0.00" };
   }
   let totalPoints = 0;
   let totalWinPct = 0;
-  let totalXg = 0;
-  let totalXga = 0;
+  let totalGoalsFor = 0;
+  let totalGoalsAgainst = 0;
 
   for (const player of players) {
-    const m = getPlayerMetrics(player);
-    totalPoints += m.points;
-    totalWinPct += m.winPct;
-    totalXg += m.xg;
-    totalXga += m.xga;
+    const metrics = player.id.startsWith("guest-")
+      ? NEUTRAL_METRICS
+      : (metricsByPlayerId[player.id] ?? NEUTRAL_METRICS);
+    totalPoints += metrics.points;
+    totalWinPct += metrics.winPct;
+    totalGoalsFor += metrics.goalsForPerGame;
+    totalGoalsAgainst += metrics.goalsAgainstPerGame;
   }
 
   return {
     points: totalPoints,
     winPct: Math.round(totalWinPct / players.length),
-    xg: (totalXg / players.length).toFixed(2),
-    xga: (totalXga / players.length).toFixed(2),
+    goalsFor: (totalGoalsFor / players.length).toFixed(2),
+    goalsAgainst: (totalGoalsAgainst / players.length).toFixed(2),
   };
 }
 
@@ -163,14 +162,15 @@ export function GameFormProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [gameExists, setGameExists] = useState(false);
   const [convocationStatus, setConvocationStatusState] = useState<string | null>(null);
+  const [playerMetrics, setPlayerMetrics] = useState<Record<string, PlayerFormMetrics>>({});
 
   const dateLabel = useMemo(() => formatDate(scheduledAt), [scheduledAt]);
   const teamStats = useMemo(() => {
     return {
-      shirts: calculateTeamAggregate(teamPlayers.shirts),
-      coletes: calculateTeamAggregate(teamPlayers.coletes),
+      shirts: calculateTeamAggregate(teamPlayers.shirts, playerMetrics),
+      coletes: calculateTeamAggregate(teamPlayers.coletes, playerMetrics),
     };
-  }, [teamPlayers.shirts, teamPlayers.coletes]);
+  }, [teamPlayers.shirts, teamPlayers.coletes, playerMetrics]);
 
   const statRows = useMemo(
     () => [
@@ -193,17 +193,17 @@ export function GameFormProvider({ children }: { children: ReactNode }) {
       {
         id: "xg",
         icon: "⚽️",
-        label: "xG marcados",
-        left: teamStats.shirts.xg,
-        right: teamStats.coletes.xg,
+        label: "Média golos marcados",
+        left: teamStats.shirts.goalsFor,
+        right: teamStats.coletes.goalsFor,
         suffix: "",
       },
       {
         id: "xga",
         icon: "🥅",
-        label: "xG sofridos",
-        left: teamStats.shirts.xga,
-        right: teamStats.coletes.xga,
+        label: "Média golos sofridos",
+        left: teamStats.shirts.goalsAgainst,
+        right: teamStats.coletes.goalsAgainst,
         suffix: "",
       },
     ],
@@ -395,25 +395,37 @@ export function GameFormProvider({ children }: { children: ReactNode }) {
     const loadTeams = async () => {
       setLoading(true);
       setError(null);
-      const result = await fetchConvocationTeams(convocationId);
-      if (!isMounted) return;
+      try {
+        const [result, metricsResult] = await Promise.all([
+          fetchConvocationTeams(convocationId),
+          fetchTeamPlayerMetricsByConvocation(convocationId),
+        ]);
+        if (!isMounted) return;
 
-      if (result.error) {
-        setError(result.error || "Falha ao carregar equipas.");
-        setLoading(false);
-        return;
+        if (result.error) {
+          setError(result.error || "Falha ao carregar equipas.");
+          return;
+        }
+
+        setTeamName(result.data.teamName ?? "Equipa");
+        setScheduledAt(result.data.scheduledAt ?? null);
+        setTimeValue(formatTime(result.data.scheduledAt));
+        setGameExists(Boolean(result.data.gameExists));
+        setConvocationStatusState(result.data.convocationStatus ?? null);
+        setTeamPlayers({
+          shirts: result.data.teams?.shirts ?? [],
+          coletes: result.data.teams?.coletes ?? [],
+        });
+        setPlayerMetrics(metricsResult.error ? {} : metricsResult.data);
+      } catch {
+        if (isMounted) {
+          setError("Falha ao carregar equipas.");
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
       }
-
-      setTeamName(result.data.teamName ?? "Equipa");
-      setScheduledAt(result.data.scheduledAt ?? null);
-      setTimeValue(formatTime(result.data.scheduledAt));
-      setGameExists(Boolean(result.data.gameExists));
-      setConvocationStatusState(result.data.convocationStatus ?? null);
-      setTeamPlayers({
-        shirts: result.data.teams?.shirts ?? [],
-        coletes: result.data.teams?.coletes ?? [],
-      });
-      setLoading(false);
     };
 
     void loadTeams();
