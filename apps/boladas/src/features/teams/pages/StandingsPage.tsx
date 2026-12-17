@@ -4,22 +4,12 @@ import { SectionShell } from "../../../shared/layout/SectionShell";
 import { SurfaceTile } from "../../../shared/layout/SurfaceTile";
 import { useAuth } from "../../auth/useAuth";
 import { useTeamScopeContext } from "../../team-scope/context/TeamScopeContext";
-import { PLAYER_EMOJIS } from "../../team-scope/constants";
+import { getPlayerAvatar } from "../../team-scope/constants";
 import {
   fetchTeamStandings,
   type PlayerStanding,
   type StandingsSummary,
 } from "../services/standings.service";
-
-function getPlayerAvatar(playerId: string, index: number) {
-  let hash = 0;
-  for (let i = 0; i < playerId.length; i++) {
-    hash = (hash << 5) - hash + playerId.charCodeAt(i);
-    hash |= 0;
-  }
-  const emojiIndex = Math.abs(hash) % PLAYER_EMOJIS.length;
-  return PLAYER_EMOJIS[emojiIndex] || PLAYER_EMOJIS[index % PLAYER_EMOJIS.length] || "⚽";
-}
 
 export function StandingsPage() {
   const { sessionUserId } = useAuth();
@@ -42,10 +32,10 @@ export function StandingsPage() {
   useEffect(() => {
     if (activeTeamId) {
       setSelectedTeamId(activeTeamId);
-    } else if (memberships[0]?.teamId && !selectedTeamId) {
-      setSelectedTeamId(memberships[0].teamId);
+    } else if (memberships[0]?.teamId) {
+      setSelectedTeamId((prev) => prev || memberships[0].teamId);
     }
-  }, [activeTeamId, memberships, selectedTeamId]);
+  }, [activeTeamId, memberships]);
 
   useEffect(() => {
     if (!selectedTeamId) {

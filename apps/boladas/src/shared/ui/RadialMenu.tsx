@@ -192,7 +192,10 @@ export function RadialMenu({
 
         {/* Trigger Button */}
         <button
+          type="button"
           onClick={toggleMenu}
+          aria-label={isOpen ? "Fechar menu" : "Abrir menu"}
+          aria-expanded={isOpen}
           className={`relative z-[101] flex h-14 w-14 cursor-pointer items-center justify-center rounded-full bg-[var(--bg-surface)]/60 backdrop-blur-xl border border-white/30 dark:border-white/10 text-2xl shadow-xl transition-all duration-300 active:scale-95 ${
             isOpen ? "rotate-180" : "rotate-0"
           }`}

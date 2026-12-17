@@ -22,12 +22,12 @@ export type StandingsSummary = {
   averageGoalsPerGame: number;
 };
 
-type ServiceResult<T> = {
+export type ServiceResult<T> = {
   data: T;
   error: string | null;
 };
 
-type RawLineupPlayer = {
+export type RawLineupPlayer = {
   id?: string;
   name?: string;
   slot?: number;

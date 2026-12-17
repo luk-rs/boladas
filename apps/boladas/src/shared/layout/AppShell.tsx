@@ -125,7 +125,6 @@ export function AppShell() {
         </svg>
       ),
       path: "/stats",
-      disabled: true,
     },
     {
       id: "teams",
