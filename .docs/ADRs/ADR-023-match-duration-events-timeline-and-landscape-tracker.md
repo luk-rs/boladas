@@ -20,12 +20,17 @@ Following real user testing of the convocation-to-game flow and pitch-side live 
    - Added `duration_seconds integer default null` and `match_events jsonb default '[]'::jsonb` to `public.games`.
    - Updated `record_game_result` stored procedure and Worker API `handleRecordGameResult` to persist match duration and chronological goal events.
    - Updated `list_visible_games` to expose `duration_seconds` and `match_events`.
-4. **Landscape Fullscreen Pitch-Side Player (`LiveMatchModal.tsx`)**:
-   - Integrated full-screen API toggle (`requestFullscreen`).
-   - Designed a 3-column landscape stadium layout:
-     - Left: Camisolas (👕) column with giant digital score, touch-friendly `＋ GOLO` and `− Anular` buttons, and player lineup chips.
-     - Center: Digital LED stadium timer (`MM:SS`), Play/Pause/Reset controls, live goal events timeline feed (`⚽ 14' Golo Camisolas`), and "🏁 Terminar e Gravar Jogo" action.
-     - Right: Coletes (🦺) column with giant digital score, touch-friendly `＋ GOLO` and `− Anular` buttons, and player lineup chips.
+4. **Single Mobile-Horizontal Pitch-Side Tracker (`LiveMatchModal.tsx`, `PreGamePanel.tsx`, `PostMatchScreen.tsx`) — Redesigned Phase 1 & Phase 2**:
+   - **Scheduled Game Card (`GamesSection.tsx`)**: Separated the `💤` (`Dispensar jogo`) button to the top-right corner of the card; kept bottom actions as secondary `Registar resultado` + primary 1-tap `⚽ Jogar`.
+   - **Pre-Game Confirmation Panel (`PreGamePanel.tsx`)**: Opens on `⚽ Jogar` (with `Cancelar` abort) allowing selection of format (`5x5` default with capacity `10`, or `6x6` with capacity `12`, available only when `totalPlayers >= 12`). Substitution whistles are enabled only when `totalPlayers > capacity` (substitutes present), defaulting to `true` when enabled with frequency options (`1 min`, `2 min` [default], `3 min`, `5 min`).
+   - **Single Mobile-Horizontal Shell (`~844×390`)**: Removed both portrait/vertical mode and wide desktop mode during live play. Live play renders cleanly using the app's theme tokens (`--bg-app`, `--bg-surface`, `--text-primary`) inside a compact `844×390`-proportioned horizontal frame with a minimal centered scoreboard (`👕 X – Y 🦺`) and timer directly underneath (no top-bar badges or window controls), requesting fullscreen and `screen.orientation.lock("landscape")` safely on mobile start.
+   - **Direct Player-Only Goal Gestures (`PlayerActionRow.tsx`)**: Removed `＋ GOLO` selection mode and anonymous/"Sem marcador" goals during live play—every goal must be attributed to a player. While running, **Tap** on a player row registers a normal goal for that player's team, and **Slide inward toward center** (`≥50px` pointer drag: right `→` on Camisolas, left `←` on Coletes) registers an Own Goal (`AG`) for the opposing team, with a 3-second `Desfazer` toast.
+   - **Horizontal Timeline & Circular Whistle Control (`MatchTimeline.tsx`, `WhistleButton.tsx`)**: Bottom bar combines a clean chronological horizontal timeline (with whistle checkpoint ticks and double-tap/double-click goal removal guarded by a single-tap `"2x toque para anular"` hint) and a circular referee whistle SVG icon button (`1 tap` = Pause/Resume, `2s long press` with circular progress ring = End Match).
+   - **Portrait Post-Match Final Screen (`PostMatchScreen.tsx`, `ScoreEvolutionChart.tsx`)**: Appears in portrait mode (`max-w-[430px]`, releasing fullscreen/orientation lock) after the 2s whistle long press before saving, ordered top-to-bottom: final score card, score evolution step-line SVG chart, editable goals & scorers (change scorer from lineups without anonymous goals, toggle normal vs `AG`, add missed player goal, remove goal), 1-MVP selection with an MVP Photo Mode UI placeholder (`📷 Modo Foto`), and a bottom-anchored `🏁 Confirmar e Gravar Resultado` action (persisting scores, duration, events, and MVP fields via `record_game_result`).
+   - **Phase 2 MVP Persistence, Completed Cards & Standings Bonus**:
+     - Added `mvp_player_id text`, `mvp_player_name text`, and `mvp_photo_url text` to `public.games`, extending `record_game_result` and `list_visible_games` (`20261218180500_add_game_mvp.sql`) and Worker API (`GET /games`, `PUT /games/:id/result`).
+     - Completed game cards in `GamesSection.tsx` display the `🏆 MVP do Jogo` highlight and the MVP photo when `mvpPhotoUrl` is present.
+     - `standings.service.ts` awards `+1` bonus point per match MVP (`mvpCount`) and `StandingsPage.tsx` surfaces MVP counts on podium cards and leaderboard rows.
    - Displays match duration badge (`⏱️ X min`) and goal chips on completed game cards.
 
 ## Consequences
