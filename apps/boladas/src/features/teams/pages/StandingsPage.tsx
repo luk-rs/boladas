@@ -171,6 +171,7 @@ export function StandingsPage() {
                     </p>
                     <span className="text-[9px] text-[var(--text-secondary)]">
                       {topThree[1].wins}V · {topThree[1].gamesPlayed}J
+                      {topThree[1].mvpCount > 0 ? ` · 🏆${topThree[1].mvpCount}` : ""}
                     </span>
                   </SurfaceTile>
                 ) : (
@@ -195,6 +196,7 @@ export function StandingsPage() {
                     </p>
                     <span className="text-[10px] font-semibold text-[var(--text-secondary)]">
                       {topThree[0].wins}V · {topThree[0].gamesPlayed}J
+                      {topThree[0].mvpCount > 0 ? ` · 🏆${topThree[0].mvpCount}` : ""}
                     </span>
                   </SurfaceTile>
                 )}
@@ -217,6 +219,7 @@ export function StandingsPage() {
                     </p>
                     <span className="text-[9px] text-[var(--text-secondary)]">
                       {topThree[2].wins}V · {topThree[2].gamesPlayed}J
+                      {topThree[2].mvpCount > 0 ? ` · 🏆${topThree[2].mvpCount}` : ""}
                     </span>
                   </SurfaceTile>
                 ) : (
@@ -279,6 +282,14 @@ export function StandingsPage() {
                         {player.isGuest && (
                           <span className="shrink-0 rounded bg-slate-200 px-1 py-0.2 text-[9px] text-slate-700 dark:bg-slate-700 dark:text-slate-300">
                             Conv.
+                          </span>
+                        )}
+                        {player.mvpCount > 0 && (
+                          <span
+                            title={`${player.mvpCount}x MVP (+${player.mvpCount} pt${player.mvpCount === 1 ? "" : "s"})`}
+                            className="shrink-0 rounded bg-amber-500/15 px-1 py-0.2 text-[9px] font-bold text-amber-700 dark:text-amber-300"
+                          >
+                            🏆 {player.mvpCount}
                           </span>
                         )}
                       </div>

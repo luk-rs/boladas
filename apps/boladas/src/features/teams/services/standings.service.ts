@@ -9,6 +9,7 @@ export type PlayerStanding = {
   draws: number;
   losses: number;
   points: number;
+  mvpCount: number;
   goalsFor: number;
   goalsAgainst: number;
   goalDifference: number;
@@ -47,6 +48,10 @@ export type GameForStandings = {
   coletes_lineup?: RawLineupPlayer[];
   shirtsLineup?: RawLineupPlayer[];
   coletesLineup?: RawLineupPlayer[];
+  mvp_player_id?: string | null;
+  mvp_player_name?: string | null;
+  mvpPlayerId?: string | null;
+  mvpPlayerName?: string | null;
   scheduled_at?: string;
   scheduledAt?: string;
   completed_at?: string | null;
@@ -76,9 +81,11 @@ export function calculateStandingsFromGames(
     const isShirtsWin = shirtsScore > coletesScore;
     const isColetesWin = coletesScore > shirtsScore;
     const isDraw = shirtsScore === coletesScore;
+    const participantIds = new Set<string>();
 
     for (const player of shirtsLineup) {
       const id = player.id || player.name || "desconhecido";
+      participantIds.add(id);
       const name = player.name?.trim() || "Jogador";
       const isGuest = Boolean(player.isGuest);
 
@@ -93,6 +100,7 @@ export function calculateStandingsFromGames(
           draws: 0,
           losses: 0,
           points: 0,
+          mvpCount: 0,
           goalsFor: 0,
           goalsAgainst: 0,
           goalDifference: 0,
@@ -120,6 +128,7 @@ export function calculateStandingsFromGames(
 
     for (const player of coletesLineup) {
       const id = player.id || player.name || "desconhecido";
+      participantIds.add(id);
       const name = player.name?.trim() || "Jogador";
       const isGuest = Boolean(player.isGuest);
 
@@ -134,6 +143,7 @@ export function calculateStandingsFromGames(
           draws: 0,
           losses: 0,
           points: 0,
+          mvpCount: 0,
           goalsFor: 0,
           goalsAgainst: 0,
           goalDifference: 0,
@@ -157,6 +167,28 @@ export function calculateStandingsFromGames(
       stat.goalsAgainst += shirtsScore;
       stat.goalDifference = stat.goalsFor - stat.goalsAgainst;
       stat.winRate = Math.round((stat.wins / stat.gamesPlayed) * 100);
+    }
+
+    const mvpId = (game.mvpPlayerId ?? game.mvp_player_id ?? "").trim();
+    const mvpName = (game.mvpPlayerName ?? game.mvp_player_name ?? "").trim();
+    if (mvpId || mvpName) {
+      const participants = Array.from(participantIds)
+        .map((id) => playerStatsMap.get(id))
+        .filter((entry): entry is PlayerStanding => Boolean(entry));
+      const mvpStat =
+        (mvpId
+          ? participants.find((entry) => entry.playerId === mvpId)
+          : undefined) ??
+        (mvpName
+          ? participants.find(
+              (entry) =>
+                entry.playerName.toLowerCase() === mvpName.toLowerCase(),
+            )
+          : undefined);
+      if (mvpStat) {
+        mvpStat.mvpCount += 1;
+        mvpStat.points += 1;
+      }
     }
   }
 
@@ -200,7 +232,7 @@ export async function fetchTeamStandings(
   const { data, error } = await supabase
     .from("games")
     .select(
-      "id, team_id, status, shirts_score, coletes_score, shirts_lineup, coletes_lineup, scheduled_at, completed_at",
+      "id, team_id, status, shirts_score, coletes_score, shirts_lineup, coletes_lineup, mvp_player_id, mvp_player_name, scheduled_at, completed_at",
     )
     .eq("team_id", teamId)
     .eq("status", "completed");
