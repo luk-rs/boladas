@@ -23,6 +23,9 @@ type ApiGame = {
   coletesScore?: number | null;
   durationSeconds?: number | null;
   matchEvents?: unknown[];
+  mvpPlayerId?: string | null;
+  mvpPlayerName?: string | null;
+  mvpPhotoUrl?: string | null;
   completedAt?: string | null;
   shirtsLineup?: GameLineupPlayer[];
   coletesLineup?: GameLineupPlayer[];
@@ -109,6 +112,18 @@ function mapApiGame(value: unknown): Game | null {
     durationSeconds:
       typeof row.durationSeconds === "number" ? row.durationSeconds : null,
     matchEvents: parseMatchEvents(row.matchEvents),
+    mvpPlayerId:
+      typeof row.mvpPlayerId === "string" && row.mvpPlayerId.trim()
+        ? row.mvpPlayerId.trim()
+        : null,
+    mvpPlayerName:
+      typeof row.mvpPlayerName === "string" && row.mvpPlayerName.trim()
+        ? row.mvpPlayerName.trim()
+        : null,
+    mvpPhotoUrl:
+      typeof row.mvpPhotoUrl === "string" && row.mvpPhotoUrl.trim()
+        ? row.mvpPhotoUrl.trim()
+        : null,
     completedAt: typeof row.completedAt === "string" ? row.completedAt : null,
     shirtsLineup: asLineup(row.shirtsLineup),
     coletesLineup: asLineup(row.coletesLineup),
@@ -195,6 +210,9 @@ export async function recordGameResult(
         coletesScore: scores.coletesScore,
         durationSeconds: scores.durationSeconds,
         matchEvents: scores.matchEvents,
+        mvpPlayerId: scores.mvpPlayerId ?? null,
+        mvpPlayerName: scores.mvpPlayerName ?? null,
+        mvpPhotoUrl: scores.mvpPhotoUrl ?? null,
       }),
     });
   } catch {

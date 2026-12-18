@@ -24,6 +24,9 @@ export type Game = {
   coletesScore: number | null;
   durationSeconds: number | null;
   matchEvents: GoalEvent[];
+  mvpPlayerId: string | null;
+  mvpPlayerName: string | null;
+  mvpPhotoUrl: string | null;
   completedAt: string | null;
   shirtsLineup: GameLineupPlayer[];
   coletesLineup: GameLineupPlayer[];
@@ -35,4 +38,7 @@ export type GameResultScores = {
   coletesScore: number;
   durationSeconds?: number | null;
   matchEvents?: GoalEvent[];
+  mvpPlayerId?: string | null;
+  mvpPlayerName?: string | null;
+  mvpPhotoUrl?: string | null;
 };

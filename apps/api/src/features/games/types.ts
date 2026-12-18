@@ -19,6 +19,9 @@ export type GameJson = {
   coletesScore: number | null;
   durationSeconds: number | null;
   matchEvents: unknown[];
+  mvpPlayerId: string | null;
+  mvpPlayerName: string | null;
+  mvpPhotoUrl: string | null;
   completedAt: string | null;
   shirtsLineup: LineupPlayer[];
   coletesLineup: LineupPlayer[];
@@ -37,6 +40,9 @@ export type GameRow = {
   coletes_score: number | null;
   duration_seconds?: number | null;
   match_events?: unknown;
+  mvp_player_id?: string | null;
+  mvp_player_name?: string | null;
+  mvp_photo_url?: string | null;
   completed_at: string | Date | null;
   shirts_lineup: unknown;
   coletes_lineup: unknown;
@@ -59,6 +65,9 @@ export function mapGame(row: GameRow): GameJson {
     durationSeconds:
       typeof row.duration_seconds === "number" ? row.duration_seconds : null,
     matchEvents: asMatchEvents(row.match_events),
+    mvpPlayerId: asOptionalText(row.mvp_player_id),
+    mvpPlayerName: asOptionalText(row.mvp_player_name),
+    mvpPhotoUrl: asOptionalText(row.mvp_photo_url),
     completedAt: row.completed_at ? toIso(row.completed_at) : null,
     shirtsLineup: asLineup(row.shirts_lineup),
     coletesLineup: asLineup(row.coletes_lineup),
@@ -75,6 +84,9 @@ export function parseResultBody(
       coletesScore: number;
       durationSeconds: number | null;
       matchEvents: unknown[];
+      mvpPlayerId: string | null;
+      mvpPlayerName: string | null;
+      mvpPhotoUrl: string | null;
     }
   | { ok: false; error: string } {
   if (!body || typeof body !== "object" || Array.isArray(body)) {
@@ -97,8 +109,26 @@ export function parseResultBody(
   }
 
   const matchEvents = Array.isArray(record.matchEvents) ? record.matchEvents : [];
+  const mvpPlayerId = asOptionalText(record.mvpPlayerId);
+  const mvpPlayerName = asOptionalText(record.mvpPlayerName);
+  const mvpPhotoUrl = asOptionalText(record.mvpPhotoUrl);
 
-  return { ok: true, shirtsScore, coletesScore, durationSeconds, matchEvents };
+  return {
+    ok: true,
+    shirtsScore,
+    coletesScore,
+    durationSeconds,
+    matchEvents,
+    mvpPlayerId,
+    mvpPlayerName,
+    mvpPhotoUrl,
+  };
+}
+
+function asOptionalText(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return trimmed ? trimmed : null;
 }
 
 export function parseGameId(value: string): string | null {

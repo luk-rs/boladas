@@ -56,7 +56,10 @@ export async function handleRecordGameResult(
           ${parsed.shirtsScore}::integer,
           ${parsed.coletesScore}::integer,
           ${parsed.durationSeconds}::integer,
-          ${matchEventsParam}
+          ${matchEventsParam},
+          ${parsed.mvpPlayerId}::text,
+          ${parsed.mvpPlayerName}::text,
+          ${parsed.mvpPhotoUrl}::text
         ) as game
       `;
       return asGameRow(rows[0]?.game);
